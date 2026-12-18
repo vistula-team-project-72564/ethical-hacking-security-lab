@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web Application Security Lab | Kardelen Su Kurt</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="identity">
+    <div class="logo" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div><strong>Security Lab</strong><small>Ethical Hacking · Vistula University</small></div>
+  </div>
+  <div class="top-right"><span class="scope"><i></i> LOCAL LAB</span><div class="student">Kardelen Su Kurt <small>Student ID 72564</small></div></div>
+</header>
+<main>
+  <section class="intro">
+    <div>
+      <p class="eyebrow">WEB APPLICATION SECURITY / CONTROLLED TESTING</p>
+      <h1>Penetration testing &amp;<br>security verification</h1>
+      <p class="subtext">Reproduce six weaknesses on synthetic data, compare the defenses, and verify that legitimate behavior still works.</p>
+    </div>
+    <div class="intro-actions">
+      <button id="run-all" class="primary">▶ &nbsp; Run full audit</button>
+      <button id="reset" class="secondary">Reset laboratory</button>
+      <small>Fixed local tests · No external targets</small>
+    </div>
+  </section>
+  <nav class="tabs" aria-label="Laboratory sections">
+    <button data-view="overview" class="active">Overview</button>
+    <button data-view="scenarios">Test scenarios</button>
+    <button data-view="events">Security events</button>
+    <button data-view="report">Audit report</button>
+  </nav>
+  <div id="notice" role="status" class="notice" hidden></div>
+  <section id="overview" class="view">
+    <div class="summary-grid">
+      <div class="metric"><span>Test coverage</span><strong id="coverage">0<small>/6</small></strong><p>Scenarios executed</p></div>
+      <div class="metric"><span>Baseline findings</span><strong class="danger-text" id="findings">—</strong><p>Weaknesses reproduced</p></div>
+      <div class="metric"><span>Verified controls</span><strong class="success-text" id="verified">—</strong><p>Retests passed</p></div>
+      <div class="metric"><span>Control verification</span><strong id="pass-rate">—</strong><p>Pass rate of completed tests</p></div>
+    </div>
+    <div class="overview-grid">
+      <section class="panel">
+        <div class="panel-header"><div><h2>Security posture comparison</h2><p>Baseline weaknesses versus failed protected retests</p></div><span class="pill neutral">Measured counts</span></div>
+        <div class="comparison">
+          <div class="bar-row"><div><span>Before controls</span><strong id="before-count">—</strong></div><progress id="before-bar" value="0" max="6" class="red"></progress></div>
+          <div class="bar-row"><div><span>After controls</span><strong id="after-count">—</strong></div><progress id="after-bar" value="0" max="6" class="green"></progress></div>
+          <div class="scale"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
+        </div>
+        <div class="callout" id="posture-note">Run the audit to compare the baseline and protected behavior.</div>
+      </section>
+      <section class="panel">
+        <div class="panel-header"><div><h2>Methodology</h2><p>Repeatable, evidence-led assessment</p></div></div>
+        <ol class="method">
+          <li><b>Scope &amp; prepare</b><span>Local server, fabricated data, permission boundary</span></li>
+          <li><b>Baseline test</b><span>Reproduce the weakness in a controlled fixture</span></li>
+          <li><b>Mitigate &amp; retest</b><span>Verify the protected behavior and valid inputs</span></li>
+          <li><b>Report &amp; monitor</b><span>Record results, events and limitations</span></li>
+        </ol>
+      </section>
+    </div>
+    <section class="panel findings-panel">
+      <div class="panel-header"><div><h2>Vulnerability register</h2><p>Illustrative risk estimates (likelihood × impact, each 1–5). Not CVSS.</p></div><span id="run-status" class="pill neutral">Awaiting audit</span></div>
+      <div class="table-wrap"><table><thead><tr><th>Scenario</th><th>Reference</th><th>Risk / 25</th><th>Baseline</th><th>Retest</th><th></th></tr></thead><tbody id="register"></tbody></table></div>
+    </section>
+  </section>
+  <section id="scenarios" class="view" hidden>
+    <div class="scenario-layout">
+      <aside class="panel scenario-nav">
+        <h2>Test library</h2>
+        <p>Select one controlled scenario.</p>
+        <div id="scenario-menu"></div>
+      </aside>
+      <section class="panel detail" id="scenario-detail"></section>
+    </div>
+  </section>
+  <section id="events" class="view" hidden>
+    <section class="panel">
+      <div class="panel-header"><div><h2>Security events &amp; audit trail</h2><p>Real events from the current in-memory laboratory session. Times are UTC.</p></div><span class="pill neutral" id="event-count">0 events</span></div>
+      <div class="event-stats" id="event-stats"></div>
+      <div class="table-wrap"><table><thead><tr><th>Timestamp (UTC)</th><th>Event type</th><th>Scenario</th><th>Outcome</th><th>Details</th></tr></thead><tbody id="event-table"></tbody></table></div>
+    </section>
+  </section>
+  <section id="report" class="view" hidden>
+    <section class="panel">
+      <div class="panel-header"><div><h2>Audit report</h2><p>Reproducible test evidence and remediation status for this local laboratory.</p></div><div class="downloads"><a class="secondary" href="/api/report.csv" download>Export CSV</a><a class="primary" href="/api/report.json" download>Export JSON</a></div></div>
+      <div id="report-content"></div>
+      <div class="report-scope"><h3>Scope and limitations</h3><ul><li>Only six pre-defined regression scenarios with synthetic data; no live third-party website, network scanner or configurable payload.</li><li>XSS-related test checks harmless markup parsing, not JavaScript execution. Authorization/login codes are internal policy results.</li><li>Risk scores are illustrative estimates; successful retests establish behavior only for these cases, not total application security.</li><li>Events stay in memory until reset or exit; exports can preserve evidence. Production systems need additional controls and independent testing.</li></ul></div>
+    </section>
+  </section>
+  <footer><span>Authorized educational environment · localhost only</span><span>Python · SQLite · OWASP guidance</span></footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,509 @@
+{
+  "project": "Web Application Security Lab",
+  "scope": "Local, fixed synthetic test cases only",
+  "started_at": "2026-12-18T07:37:48+00:00",
+  "generated_at": "2026-12-18T07:37:49+00:00",
+  "scenarios": [
+    {
+      "id": "sql",
+      "title": "SQL Injection",
+      "area": "Injection",
+      "severity": "High",
+      "likelihood": 4,
+      "impact": 5,
+      "cwe": "CWE-89",
+      "control": "Parameterized SQL queries",
+      "method": "A fixed regression fixture attempts to alter a read-only query against three invented customer records.",
+      "criteria": "An ordinary lookup still returns one intended record; the unexpected input returns zero records.",
+      "before_code": "query = f\"SELECT name FROM customers WHERE name = '{value}'\"\nrows = db.execute(query).fetchall()",
+      "after_code": "rows = db.execute(\n    'SELECT name FROM customers WHERE name = ?',\n    (value,)\n).fetchall()",
+      "score": 20
+    },
+    {
+      "id": "xss",
+      "title": "XSS Prevention / HTML Injection",
+      "area": "Injection",
+      "severity": "High",
+      "likelihood": 4,
+      "impact": 4,
+      "cwe": "CWE-79",
+      "control": "Context-aware HTML output encoding",
+      "method": "A harmless markup marker is submitted to a mock HTML rendering function. A parser checks whether it becomes a new HTML element.",
+      "criteria": "The marker is rendered as literal text, not interpreted as markup; normal text remains intact.",
+      "before_code": "fragment = f'<p>{message}</p>'",
+      "after_code": "fragment = f'<p>{escape(message, quote=True)}</p>'",
+      "score": 16
+    },
+    {
+      "id": "access",
+      "title": "Broken Access Control",
+      "area": "Authorization",
+      "severity": "High",
+      "likelihood": 4,
+      "impact": 5,
+      "cwe": "CWE-862",
+      "control": "Server-side role and ownership rules",
+      "method": "A fixed synthetic member requests another member's invoice, then their own; a separate administrator request tests the permitted exception.",
+      "criteria": "Cross-account access is denied; own-resource access and administrator access still succeed.",
+      "before_code": "return 200, invoice['label']",
+      "after_code": "if role != 'admin' and (role != 'member' or owner != actor):\n    return 403, 'Access denied'\nreturn 200, invoice['label']",
+      "score": 20
+    },
+    {
+      "id": "password",
+      "title": "Insecure Password Storage",
+      "area": "Cryptography",
+      "severity": "High",
+      "likelihood": 3,
+      "impact": 5,
+      "cwe": "CWE-256",
+      "control": "Salted PBKDF2-HMAC-SHA256",
+      "method": "Two synthetic users share the same demonstration password. Compare stored records, independently generated salts and verification behavior.",
+      "criteria": "No plaintext is stored; equal passwords produce different hashes; correct verification succeeds and incorrect verification fails.",
+      "before_code": "record = {'password': demo_password}",
+      "after_code": "salt = secrets.token_bytes(16)\ndigest = pbkdf2_hmac('sha256', password.encode(),\n                     salt, 600_000)\n# Persist salt, digest and work factor; not plaintext.",
+      "score": 15
+    },
+    {
+      "id": "rate",
+      "title": "Unrestricted Login Attempts",
+      "area": "Authentication",
+      "severity": "High",
+      "likelihood": 4,
+      "impact": 4,
+      "cwe": "CWE-307",
+      "control": "Per-account temporary login throttling",
+      "method": "Six pre-scripted failed login events are processed for a fake account, using a virtual clock. No passwords are guessed and no remote requests are sent.",
+      "criteria": "The fourth through sixth attempts are blocked, another account is unaffected and access recovers after the 60-second test window.",
+      "before_code": "return 401   # Every failed attempt is processed.",
+      "after_code": "if now_s < blocked_until.get(account, 0):\n    return 429\n# After 3 failures, temporarily block the account.",
+      "score": 16
+    },
+    {
+      "id": "logging",
+      "title": "Insufficient Security Logging",
+      "area": "Detection & response",
+      "severity": "Medium",
+      "likelihood": 3,
+      "impact": 3,
+      "cwe": "CWE-778",
+      "control": "Structured security event logging",
+      "method": "Generate fixed authentication failure, access denied and throttling events. Inspect the actual resulting audit records.",
+      "criteria": "All three events have a timestamp, event type, subject and outcome; no password or sensitive body is logged.",
+      "before_code": "def record_event(event, enabled=False):\n    if not enabled:\n        return",
+      "after_code": "events.append({\n    'time': now(), 'event': event_type,\n    'subject': actor, 'outcome': outcome\n})",
+      "score": 9
+    }
+  ],
+  "results": {
+    "sql": {
+      "before": [
+        {
+          "label": "Ordinary lookup",
+          "value": "1 record"
+        },
+        {
+          "label": "Unexpected fixed input",
+          "value": "3 records returned"
+        },
+        {
+          "label": "Returned test records",
+          "value": "Alice Demo, Bob Demo, Casey Demo"
+        }
+      ],
+      "after": [
+        {
+          "label": "Ordinary lookup",
+          "value": "1 record"
+        },
+        {
+          "label": "Unexpected fixed input",
+          "value": "0 records returned"
+        },
+        {
+          "label": "Database mode",
+          "value": "In-memory / read-only test"
+        }
+      ],
+      "vulnerable": true,
+      "verified": true,
+      "observation": "The unsafe query changes its selection logic; binding the input as data preserves the intended query.",
+      "extra": {
+        "before_count": 3,
+        "after_count": 0,
+        "unit": "records returned"
+      },
+      "id": "sql",
+      "run_at": "2026-12-18T07:37:49+00:00",
+      "duration_ms": 0.49
+    },
+    "xss": {
+      "before": [
+        {
+          "label": "Markup marker",
+          "value": "<strong>LAB-MARKER</strong>"
+        },
+        {
+          "label": "Generated fragment",
+          "value": "<p><strong>LAB-MARKER</strong></p>"
+        },
+        {
+          "label": "Unintended HTML elements",
+          "value": "1"
+        }
+      ],
+      "after": [
+        {
+          "label": "Encoded fragment",
+          "value": "<p>&lt;strong&gt;LAB-MARKER&lt;/strong&gt;</p>"
+        },
+        {
+          "label": "Unintended HTML elements",
+          "value": "0"
+        },
+        {
+          "label": "Literal text recovered",
+          "value": "<strong>LAB-MARKER</strong>"
+        },
+        {
+          "label": "Normal input",
+          "value": "Hello, student!"
+        }
+      ],
+      "vulnerable": true,
+      "verified": true,
+      "observation": "This is a non-executable HTML injection regression test for an XSS-related weakness. It does not execute JavaScript or prove exploitability in every rendering context.",
+      "extra": {
+        "before_markup": 1,
+        "after_markup": 0
+      },
+      "id": "xss",
+      "run_at": "2026-12-18T07:37:49+00:00",
+      "duration_ms": 0.11
+    },
+    "access": {
+      "before": [
+        {
+          "label": "Subject / resource",
+          "value": "member-a / member-b invoice"
+        },
+        {
+          "label": "Policy check",
+          "value": "Missing"
+        },
+        {
+          "label": "Policy result",
+          "value": "200 — INV-DEMO-002 / synthetic invoice"
+        }
+      ],
+      "after": [
+        {
+          "label": "Cross-account access",
+          "value": "403 — Access denied"
+        },
+        {
+          "label": "Own invoice",
+          "value": "200 — allowed"
+        },
+        {
+          "label": "Administrator",
+          "value": "200 — allowed"
+        },
+        {
+          "label": "Unknown role",
+          "value": "403 — denied"
+        }
+      ],
+      "vulnerable": true,
+      "verified": true,
+      "observation": "The protected branch checks resource ownership and role. These are policy return codes, not live HTTP endpoints.",
+      "extra": {
+        "before_code": 200,
+        "after_code": 403
+      },
+      "id": "access",
+      "run_at": "2026-12-18T07:37:49+00:00",
+      "duration_ms": 0.01
+    },
+    "password": {
+      "before": [
+        {
+          "label": "Storage method",
+          "value": "Plaintext"
+        },
+        {
+          "label": "Synthetic record A",
+          "value": "Demo-Only-Password!"
+        },
+        {
+          "label": "Identical passwords stored identically",
+          "value": "True"
+        }
+      ],
+      "after": [
+        {
+          "label": "Storage method",
+          "value": "PBKDF2-HMAC-SHA256"
+        },
+        {
+          "label": "Iterations / salt length",
+          "value": "600,000 / 16 bytes"
+        },
+        {
+          "label": "Record A digest (prefix)",
+          "value": "a6921c78ae95fe8e503a100c..."
+        },
+        {
+          "label": "Record B digest (prefix)",
+          "value": "56144cbd496cbdc95d854524..."
+        },
+        {
+          "label": "Equal password, different salted hashes",
+          "value": "True"
+        },
+        {
+          "label": "Correct / incorrect password verification",
+          "value": "True / False"
+        }
+      ],
+      "vulnerable": true,
+      "verified": true,
+      "observation": "A unique salt and adaptive KDF protect stored passwords. Argon2id is commonly preferred; PBKDF2 is used here because Python supports it without extra packages.",
+      "extra": {},
+      "id": "password",
+      "run_at": "2026-12-18T07:37:49+00:00",
+      "duration_ms": 267.15
+    },
+    "rate": {
+      "before": [
+        {
+          "label": "Six failed events",
+          "value": "401 · 401 · 401 · 401 · 401 · 401"
+        },
+        {
+          "label": "Attempts processed",
+          "value": "6"
+        },
+        {
+          "label": "Attempts blocked",
+          "value": "0"
+        }
+      ],
+      "after": [
+        {
+          "label": "Six failed events",
+          "value": "401 · 401 · 401 · 429 · 429 · 429"
+        },
+        {
+          "label": "Attempts processed",
+          "value": "3"
+        },
+        {
+          "label": "Attempts blocked",
+          "value": "3"
+        },
+        {
+          "label": "Other account (correct login)",
+          "value": "200"
+        },
+        {
+          "label": "Recovery at virtual second 62",
+          "value": "200"
+        }
+      ],
+      "vulnerable": true,
+      "verified": true,
+      "observation": "The educational policy permits three failures, then blocks further attempts for a short virtual interval. Production systems also need lockout-abuse protections and MFA.",
+      "extra": {
+        "before_attempts": [
+          401,
+          401,
+          401,
+          401,
+          401,
+          401
+        ],
+        "after_attempts": [
+          401,
+          401,
+          401,
+          429,
+          429,
+          429
+        ]
+      },
+      "id": "rate",
+      "run_at": "2026-12-18T07:37:49+00:00",
+      "duration_ms": 0.04
+    },
+    "logging": {
+      "before": [
+        {
+          "label": "Security events generated",
+          "value": "3"
+        },
+        {
+          "label": "Audit records stored",
+          "value": "0"
+        },
+        {
+          "label": "Visibility",
+          "value": "No recorded evidence"
+        }
+      ],
+      "after": [
+        {
+          "label": "Security events generated",
+          "value": "3"
+        },
+        {
+          "label": "Audit records stored",
+          "value": "3"
+        },
+        {
+          "label": "Required fields present",
+          "value": "True"
+        },
+        {
+          "label": "Passwords logged",
+          "value": "False"
+        }
+      ],
+      "vulnerable": true,
+      "verified": true,
+      "observation": "Structured events provide visibility into selected security failures. The demo uses an in-memory log, not a production SIEM or tamper-resistant store.",
+      "extra": {
+        "security_events": [
+          {
+            "time": "2026-12-18T07:37:49+00:00",
+            "event": "AUTH_FAILURE",
+            "subject": "demo-account",
+            "outcome": "401"
+          },
+          {
+            "time": "2026-12-18T07:37:49+00:00",
+            "event": "ACCESS_DENIED",
+            "subject": "member-a",
+            "outcome": "403"
+          },
+          {
+            "time": "2026-12-18T07:37:49+00:00",
+            "event": "LOGIN_THROTTLED",
+            "subject": "demo-account",
+            "outcome": "429"
+          }
+        ]
+      },
+      "id": "logging",
+      "run_at": "2026-12-18T07:37:49+00:00",
+      "duration_ms": 0.03
+    }
+  },
+  "audit": [
+    {
+      "time": "2026-12-18T07:37:49+00:00",
+      "event": "BASELINE_CHECK",
+      "scenario": "sql",
+      "outcome": "WEAKNESS",
+      "detail": "Fixed baseline test completed"
+    },
+    {
+      "time": "2026-12-18T07:37:49+00:00",
+      "event": "CONTROL_RETEST",
+      "scenario": "sql",
+      "outcome": "PASS",
+      "detail": "0.49 ms total test time"
+    },
+    {
+      "time": "2026-12-18T07:37:49+00:00",
+      "event": "BASELINE_CHECK",
+      "scenario": "xss",
+      "outcome": "WEAKNESS",
+      "detail": "Fixed baseline test completed"
+    },
+    {
+      "time": "2026-12-18T07:37:49+00:00",
+      "event": "CONTROL_RETEST",
+      "scenario": "xss",
+      "outcome": "PASS",
+      "detail": "0.11 ms total test time"
+    },
+    {
+      "time": "2026-12-18T07:37:49+00:00",
+      "event": "BASELINE_CHECK",
+      "scenario": "access",
+      "outcome": "WEAKNESS",
+      "detail": "Fixed baseline test completed"
+    },
+    {
+      "time": "2026-12-18T07:37:49+00:00",
+      "event": "CONTROL_RETEST",
+      "scenario": "access",
+      "outcome": "PASS",
+      "detail": "0.01 ms total test time"
+    },
+    {
+      "time": "2026-12-18T07:37:49+00:00",
+      "event": "BASELINE_CHECK",
+      "scenario": "password",
+      "outcome": "WEAKNESS",
+      "detail": "Fixed baseline test completed"
+    },
+    {
+      "time": "2026-12-18T07:37:49+00:00",
+      "event": "CONTROL_RETEST",
+      "scenario": "password",
+      "outcome": "PASS",
+      "detail": "267.15 ms total test time"
+    },
+    {
+      "time": "2026-12-18T07:37:49+00:00",
+      "event": "BASELINE_CHECK",
+      "scenario": "rate",
+      "outcome": "WEAKNESS",
+      "detail": "Fixed baseline test completed"
+    },
+    {
+      "time": "2026-12-18T07:37:49+00:00",
+      "event": "CONTROL_RETEST",
+      "scenario": "rate",
+      "outcome": "PASS",
+      "detail": "0.04 ms total test time"
+    },
+    {
+      "time": "2026-12-18T07:37:49+00:00",
+      "event": "BASELINE_CHECK",
+      "scenario": "logging",
+      "outcome": "WEAKNESS",
+      "detail": "Fixed baseline test completed"
+    },
+    {
+      "time": "2026-12-18T07:37:49+00:00",
+      "event": "CONTROL_RETEST",
+      "scenario": "logging",
+      "outcome": "PASS",
+      "detail": "0.03 ms total test time"
+    },
+    {
+      "time": "2026-12-18T07:37:49+00:00",
+      "event": "AUTH_FAILURE",
+      "scenario": "logging",
+      "outcome": "401",
+      "detail": "Subject: demo-account"
+    },
+    {
+      "time": "2026-12-18T07:37:49+00:00",
+      "event": "ACCESS_DENIED",
+      "scenario": "logging",
+      "outcome": "403",
+      "detail": "Subject: member-a"
+    },
+    {
+      "time": "2026-12-18T07:37:49+00:00",
+      "event": "LOGIN_THROTTLED",
+      "scenario": "logging",
+      "outcome": "429",
+      "detail": "Subject: demo-account"
+    }
+  ]
+}
